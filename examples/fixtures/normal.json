@@ -1,0 +1,17 @@
+{
+  "mcu": "GD32F303CCT6",
+  "designator": "U1",
+  "signals": [
+    {
+      "net": "UART_TX",
+      "signal": "USART0_TX",
+      "mode": "dma",
+      "concurrent_group": "capture"
+    },
+    {
+      "net": "SPI_MISO",
+      "signal": "SPI1_RX",
+      "mode": "polling"
+    }
+  ]
+}
