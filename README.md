@@ -15,18 +15,18 @@ python -X utf8 -m mcucheck check --netlist examples/fixtures/sample-good.net --c
 python -X utf8 -m unittest discover -s tests -v
 ```
 
-三条检查命令依次应返回通过、脚号不一致、DMA 冲突。示例使用人工构造的 Protel2 网表夹具，适合离线回归。安装了 EDA 时，可按下一节对真实原理图运行同一个检查入口。
+三条检查命令依次应返回通过、脚号不一致、DMA 冲突。这里使用人工构造的 Protel2 网表夹具做离线回归。下一节用两套原生 EDA 工程复现相同结果。
 
 ## 在真实 EDA 工程运行
 
-1. 安装或升级到支持 CLI 的嘉立创 EDA 专业版桌面客户端。用本地工程新建或打开一张原理图，点击原理图标签页。测试时可照下表用 MCU 和连接器画两条有实际端点的网络。
+1. 在支持 CLI 的嘉立创 EDA 专业版桌面客户端中打开 [正常接线工程](examples/eda/normal/Normal.eprj3)，点击 `Schematic1` 下的 `P1`。两套示例使用 EDA 器件库中的 GD32F303CCT6 和电阻作为网表端点，供检查演示。请保留 `.eprj3` 与同目录下的 `sch` 文件夹。
 
    | 网络名 | MCU 位号与物理脚号 | GPIO / 功能 |
    | --- | --- | --- |
    | `UART_TX` | `U1`，30 脚 | `PA9` / `USART0_TX` |
    | `SPI_MISO` | `U1`，27 脚 | `PB14` / `SPI1_MISO` |
 
-2. 从本仓库运行 `python -X utf8 -m mcucheck sessions`，复制该工程的会话 ID。若没有会话，确认桌面编辑器已打开原理图。找不到命令时，给对应子命令加上 `--eda-cli "C:\Program Files\lceda-pro\lceda-pro.exe"`。
+2. 从本仓库运行 `python -X utf8 -m mcucheck sessions`，复制该工程的会话 ID。若旧版客户端不返回会话标题，可用 `lceda-pro open --path ".\examples\eda\normal\Normal.eprj3" | Out-String` 打开并从返回的 JSON 复制 `sessionId`，再点击原理图页。找不到命令时，给检查器的对应子命令加上 `--eda-cli "C:\Program Files\lceda-pro\lceda-pro.exe"`。
 3. 运行检查，将 `会话ID` 替换为实际值。
 
    ```powershell
@@ -34,9 +34,11 @@ python -X utf8 -m unittest discover -s tests -v
    python -X utf8 -m mcucheck check --session "会话ID" --config examples/fixtures/shared-dma.json
    ```
 
-4. 第二条会检查两路请求同时使用 DMA 的配置。业务允许时，将其中一路改为轮询并复查。要检查接线问题，在工程副本中把 `UART_TX` 改接到 `PA8`（29 脚），保存后用第一条命令复查。
+4. 第二条会报告两路 DMA 请求共用 `DMA0_CH3`。用第一条命令换回正常配置，复查应通过。再打开 [接错脚工程](examples/eda/wrong-pin/WrongPin.eprj3) 的 `P1`，用它的会话 ID 和 `normal.json` 运行，预期报告 `UART_TX` 实际是 `PA8`（29 脚）、预期 `PA9`（30 脚）。
 
 工具调用 `SCH_ManufactureData.getNetlistFile(..., "Protel2")` 读取网表。需要结构化报告时，在命令末尾加 `--format json`。退出码 `0` 表示支持范围内通过，`1` 表示发现问题，`2` 表示输入有误或部分检查无法完成。
+
+两套样例均为检查演示用原理图，范围限于这两条信号，板级与固件运行验证需另行开展。
 
 ## 配置如何填写
 

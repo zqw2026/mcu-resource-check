@@ -79,6 +79,16 @@ class AcceptanceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_netlist("(\n UART_TX\n U1-30\n J1-1\n")
 
+    def test_separate_dma_groups_do_not_prove_mutual_exclusion(self):
+        config = json.loads((FIXTURES / "shared-dma.json").read_text(encoding="utf-8"))
+        config["signals"][1]["concurrent_group"] = "other_task"
+        nets = parse_netlist((FIXTURES / "sample-good.net").read_text(encoding="utf-8"))
+
+        report = check_resources(config, nets)
+
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual([finding["code"] for finding in report["findings"]], ["dma_overlap_unknown"])
+
 
 if __name__ == "__main__":
     unittest.main()
